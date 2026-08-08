@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>รักแม่แค่ไหน</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:linear-gradient(135deg,#ff758c,#ff7eb3);margin:0;min-height:100vh;display:flex;justify-content:center;align-items:center;padding:20px}
+.box{background:white;width:100%;max-width:500px;padding:30px;border-radius:25px;text-align:center;box-shadow:0 15px 40px #0003}
+h1{color:#e91e63;margin-bottom:30px}
+.q{font-size:22px;font-weight:bold;margin:25px 0;line-height:1.5}
+button{border:0;border-radius:14px;padding:14px 20px;margin:6px;background:#e91e63;color:white;font-size:16px;cursor:pointer;transition:.2s}
+button:hover{transform:scale(1.04);background:#c2185b}
+button:disabled{opacity:.6;cursor:not-allowed}
+#done{display:none;color:#e91e63;font-size:22px;font-weight:bold;line-height:1.6}
+#error{display:none;color:#d32f2f;margin-top:20px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="box">
+<h1>ตอบแม่มาดิ</h1>
+<div id="quiz">
+<div class="q" id="question">1. ลูกรักแม่ไหม?</div>
+<div id="answers">
+<button onclick="answer('รักแม่ที่สุด')">รักแม่ที่สุด</button>
+<button onclick="answer('รักดิ')">รักดิ</button>
+<button onclick="answer('รักมาก')">รักมาก</button>
+</div>
+</div>
+<div id="done">❤️ ขอบคุณที่ตอบนะ<br><br>คำตอบของมึงถูกบันทึกไว้แล้ว</div>
+<div id="error"></div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js";
+import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDA-nk0ks_ADevq3-yKerGsP8WVmGx1GW8",
+  authDomain: "geyo-599ee.firebaseapp.com",
+  projectId: "geyo-599ee",
+  storageBucket: "geyo-599ee.firebasestorage.app",
+  messagingSenderId: "969631374294",
+  appId: "1:969631374294:web:5b3db5fc2290b0061c6277",
+  measurementId: "G-6FH7SJ3XHW"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+let step = 1;
+let answers = {};
+let saving = false;
+
+window.answer = function(value){
+  if(saving) return;
+  answers["q" + step] = value;
+
+  if(step === 1){
+    step = 2;
+    document.getElementById("question").textContent = "2. ถ้าแม่ตายไป ลูกจะเสียใจไหม?";
+    document.getElementById("answers").innerHTML = `
+      <button onclick="answer('เสียใจมาก')">เสียใจมาก</button>
+      <button onclick="answer('คงเสียใจ')">คงเสียใจ</button>
+      <button onclick="answer('ไม่อยากคิดเลย')">ไม่อยากคิดเลย</button>`;
+  } else if(step === 2){
+    step = 3;
+    document.getElementById("question").textContent = "3. รักแม่แค่ไหน?";
+    document.getElementById("answers").innerHTML = `
+      <button onclick="answer('มากที่สุดในโลก')">มากที่สุดในโลก</button>
+      <button onclick="answer('มากกว่าที่พูดได้')">มากกว่าที่พูดได้</button>
+      <button onclick="answer('รักมากๆ')">รักมาก ๆ</button>`;
+  } else {
+    saveAnswers();
+  }
+};
+
+async function saveAnswers(){
+  saving = true;
+  document.getElementById("answers").innerHTML = "<p>กำลังบันทึกคำตอบ...</p>";
+  try{
+    await addDoc(collection(db,"answers"),{
+      q1: answers.q1,
+      q2: answers.q2,
+      q3: answers.q3,
+      createdAt: serverTimestamp()
+    });
+    document.getElementById("quiz").style.display = "none";
+    document.getElementById("done").style.display = "block";
+  }catch(error){
+    console.error(error);
+    saving = false;
+    document.getElementById("answers").innerHTML = "<button onclick='location.reload()'>ลองใหม่</button>";
+    const errorBox = document.getElementById("error");
+    errorBox.style.display = "block";
+    errorBox.textContent = "บันทึกไม่ได้: " + error.message;
+  }
+}
+</script>
+</body>
+</html>
